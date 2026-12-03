@@ -58,3 +58,53 @@ footer { border-top: 1px solid var(--line); padding-top: .9rem; color: var(--mut
   .card { break-inside: avoid; }
 }
 
+
+.print-card {
+  width: min(100mm, calc(100% - 2rem));
+  margin: 0 auto 2rem;
+  padding: 4mm;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font-size: .85rem;
+}
+.print-card h2 { font-size: 1.15rem; }
+.print-card h3 { margin-top: .5em; font-size: 1em; }
+.print-card p { margin: .2em 0; }
+.print-card pre { margin: .2em 0; padding: 0; font-size: .95em; background: transparent; }
+.paper-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3mm; }
+@page { size: A4; margin: 12mm; }
+@media print {
+  body > :not(.print-card), .card-help { display: none; }
+  .print-card {
+    display: block;
+    box-sizing: border-box;
+    width: 100mm;
+    height: 100mm;
+    margin: 0;
+    border: .25mm solid black;
+    padding: 4mm;
+    background: white;
+    color: black;
+    font: 8pt/1.18 Arial, sans-serif;
+  }
+  .print-card h2 { font-size: 11pt; margin: 0 0 2mm; }
+  .print-card pre { color: black; }
+}
+
+.copy-command {
+  display: block;
+  margin: .6rem 0 0 auto;
+  padding: .3rem .65rem;
+  border: 1px solid var(--line);
+  border-radius: .35rem;
+  background: var(--code);
+  color: var(--accent);
+  font: inherit;
+  font-size: .85rem;
+  cursor: pointer;
+}
+.copy-command:hover { border-color: var(--accent); }
+.copy-command:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.copy-command + pre { margin-top: .35rem; }
+.clipboard-field { position: fixed; inset: 0 auto auto 0; width: 1px; height: 1px; opacity: 0; }
+@media print { .copy-command { display: none; } }
