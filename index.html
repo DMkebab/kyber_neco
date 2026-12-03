@@ -13,7 +13,7 @@
     <div class="shell">
       <p class="subject">Hardening Windows</p>
       <h1>Tahák k příkazům</h1>
-      <p>30 příkazů z prezentace a doplnění z praktického cvičení. U každého najdeš účel, postup kontroly a očekávaný výsledek.</p><p><a href="#papirek">Tahák k tisku 10 × 10 cm</a></p>
+      <p>30 příkazů z prezentace a doplnění z praktického cvičení. U každého najdeš účel, postup kontroly a očekávaný výsledek.</p>
     </div>
   </header>
   <div class="shell layout">
@@ -182,55 +182,12 @@
 <article class="card"><header><h3>Vypnut&#237; NetBIOS přes TCP/IP</h3></header><p>Vypne NetBIOS přes TCP/IP na adapt&#233;rech s povolen&#253;m IP.</p><pre><code>Get-CimInstance Win32_NetworkAdapterConfiguration -Filter &quot;IPEnabled=True&quot; | Invoke-CimMethod -MethodName SetTcpipNetbios -Arguments @{TcpipNetbiosOptions=2}</code></pre><dl><div><dt>Jak ověřit</dt><dd><code>Get-CimInstance Win32_NetworkAdapterConfiguration -Filter &quot;IPEnabled=True&quot; | Select-Object Description,TcpipNetbiosOptions</code></dd></div><div><dt>Co hledat</dt><dd>U c&#237;lov&#253;ch adapt&#233;rů oček&#225;vej TcpipNetbiosOptions = 2.</dd></div></dl></article>
 <article class="card"><header><h3>UAC a zabezpečen&#225; plocha</h3></header><p>Zapne UAC, souhlas spr&#225;vce a zabezpečenou plochu.</p><pre><code>$u = &#39;HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System&#39;
 Set-ItemProperty $u EnableLUA 1
-Set-ItemProperty $u EnableLUA 1
 Set-ItemProperty $u ConsentPromptBehaviorAdmin 2
-Set-ItemProperty $u PromptOnSecureDesktop 1
 Set-ItemProperty $u PromptOnSecureDesktop 1</code></pre><dl><div><dt>Jak ověřit</dt><dd><code>Get-ItemProperty $u | Select-Object EnableLUA,ConsentPromptBehaviorAdmin,PromptOnSecureDesktop</code></dd></div><div><dt>Co hledat</dt><dd>Oček&#225;vej 1 / 2 / 1 v pořad&#237; vypsan&#253;ch vlastnost&#237;.</dd></div></dl></article>
 <article class="card"><header><h3>ASR proti zneužit&#237; zraniteln&#253;ch ovladačů</h3></header><p>Zapne blokov&#225;n&#237; zneužit&#237; zraniteln&#253;ch podepsan&#253;ch ovladačů.</p><pre><code>Add-MpPreference -AttackSurfaceReductionRules_Ids 56a863a9-875e-4185-98a7-b882c64b5ce5 -AttackSurfaceReductionRules_Actions Enabled</code></pre><dl><div><dt>Jak ověřit</dt><dd><code>V Get-MpPreference najdi GUID v AttackSurfaceReductionRules_Ids a akci na stejn&#233; pozici v AttackSurfaceReductionRules_Actions.</code></dd></div><div><dt>Co hledat</dt><dd>Oček&#225;vej akci 1. Ud&#225;lost Defender Operational 1121 s t&#237;mto GUID potvrzuje konkr&#233;tn&#237; blokaci.</dd></div></dl></article><p><a href="https://learn.microsoft.com/en-us/windows/whats-new/removed-features">Microsoft Learn: odebrání PowerShellu 2.0</a></p></section>
       <footer>Zdroj: Jiří Bendík, <cite>Hardening systémů</cite>. Čísla odkazují na slidy prezentace.</footer>
     </main>
   </div>
-  <section class="print-card" id="papirek" aria-labelledby="papirek-title">
-    <h2 id="papirek-title">Hardening Windows — praktický tahák</h2>
-    <p class="card-help">Pro tisk stiskni Ctrl + P, zvol měřítko 100 % a vypni záhlaví a zápatí. Vytiskne se jen rámeček 10 × 10 cm.</p>
-    <div class="paper-grid">
-      <div>
-        <h3>Defender</h3>
-        <pre>(Get-MpComputerStatus).RealTimeProtectionEnabled
-(Get-MpPreference).PUAProtection</pre>
-        <p><b>True</b> = běží ochrana. <b>1</b> = blokování PUA.</p>
-        <h3>SMBv1</h3>
-        <pre>Get-WindowsOptionalFeature -Online -FeatureName SMB1Protocol</pre>
-        <p><b>State = Disabled</b>.</p>
-        <h3>PowerShell CLM</h3>
-        <pre>$ExecutionContext.SessionState.LanguageMode</pre>
-        <p><b>ConstrainedLanguage</b> = omezená relace.</p>
-        <p>CLM v labu nastav jako správce a ověř v nové relaci:</p>
-        <pre>[Environment]::SetEnvironmentVariable("__PSLockdownPolicy","4","Machine")</pre>
-        <h3>Blokování USB úložišť</h3>
-        <pre>$usb='HKLM:\SYSTEM\CurrentControlSet\Services\USBSTOR'
-Set-ItemProperty $usb Start 4
-(Get-ItemProperty $usb).Start</pre>
-        <p><b>4</b> = ovladač USBSTOR zakázán.</p>
-        <h3>LSASS a Credential Guard</h3>
-        <p><b>System / WinInit:</b> 12 = LSASS PPL, 13 = Credential Guard.</p>
-      </div>
-      <div>
-        <h3>UAC — nastavení a kontrola</h3>
-        <pre>$u = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'
-Set-ItemProperty $u EnableLUA 1
-Set-ItemProperty $u ConsentPromptBehaviorAdmin 2
-Set-ItemProperty $u PromptOnSecureDesktop 1
-Set-ItemProperty $u FilterAdministratorToken 1
-Get-ItemProperty $u</pre>
-        <p><b>2</b> = výzva na zabezpečené ploše. <b>1</b> = schvalování pro vestavěný účet Administrator.</p>
-        <p>Kontrola UAC: EnableLUA / ConsentPromptBehaviorAdmin / PromptOnSecureDesktop = <b>1 / 2 / 1</b>.</p><h3>PowerShell 2.0 a NetBIOS</h3><p>Součást <b>MicrosoftWindowsPowerShellV2Root</b> → Disabled. <b>TcpipNetbiosOptions = 2</b> → vypnuto.</p><h3>Prohlížeč událostí</h3>
-        <pre>eventvwr.msc</pre>
-        <p><b>Defender / Operational</b><br>1121 blokace ASR, 5007 změna konfigurace.</p>
-        <p><b>Windows / Security</b><br>4624 úspěšné přihlášení, 4625 neúspěšné, 4688 vytvoření procesu.</p>
-      </div>
-    </div>
-  </section>
   <script>
     async function copyCommand(code) {
       const command = code.textContent;
