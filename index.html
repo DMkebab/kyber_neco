@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Studijní tahák k příkazům pro hardening Windows.">
+  <title>Hardening Windows | Tahák k příkazům</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body id="zacatek">
+  <a class="skip" href="#obsah">Přeskočit na příkazy</a>
+  <header class="hero">
+    <div class="shell">
+      <p class="subject">Hardening Windows</p>
+      <h1>Tahák k příkazům</h1>
+      <p>30 příkazů z prezentace. U každého najdeš účel, postup kontroly a očekávaný výsledek.</p>
+    </div>
+  </header>
+  <div class="shell layout">
+    <nav aria-label="Témata">
+      <strong>Témata</strong>
+      <ul><li><a href="#lsass">Přihlašovací údaje</a></li><li><a href="#sit">Síť a SMB</a></li><li><a href="#uac">UAC</a></li><li><a href="#powershell">PowerShell</a></li><li><a href="#defender">Defender a ASR</a></li><li><a href="#zarizeni">USB a firewall</a></li><li><a href="#audit">Audit a BitLocker</a></li><li><a href="#kontrola">Závěrečná kontrola</a></li></ul>
+      <a class="top" href="#zacatek">Na začátek</a>
+    </nav>
+    <main id="obsah">
+      <p class="note">Příkazy, které mění nastavení, patří do PowerShellu spuštěného jako správce. Na stránce můžeš hledat přes <kbd>Ctrl</kbd> + <kbd>F</kbd>.</p>
+      <section id="lsass"><h2>Přihlašovací údaje</h2><article class="card">
+  <header><h3>Nastaví ochranu procesu LSASS pomocí PPL.</h3><span>Slide 5</span></header>
+  <pre><code>New-ItemProperty -Path &quot;HKLM:\SYSTEM\CurrentControlSet\Control\Lsa&quot; -Name &quot;RunAsPPL&quot; -Value 1 -PropertyType DWORD -Force</code></pre>
+  <dl><div><dt>Jak ověřit</dt><dd>Get-ItemPropertyValue &#x27;HKLM:\SYSTEM\CurrentControlSet\Control\Lsa&#x27; -Name RunAsPPL</dd></div>
+  <div><dt>Co hledat</dt><dd>Hodnota registru má být 1. Aktivní ochranu po startu potvrzuje WinInit 12 v logu System.</dd></div></dl>
+</article><article class="card">
+  <header><h3>Vypne ukládání přihlašovacích údajů v čitelné podobě pro WDigest.</h3><span>Slide 6</span></header>
+  <pre><code>Set-ItemProperty -Path &quot;HKLM:\SYSTEM\CurrentControlSet\Control\SecurityProviders\WDigest&quot; -Name &quot;UseLogonCredential&quot; -Value 0 -Force</code></pre>
+  <dl><div><dt>Jak ověřit</dt><dd>Get-ItemPropertyValue &#x27;HKLM:\SYSTEM\CurrentControlSet\Control\SecurityProviders\WDigest&#x27; -Name UseLogonCredential</dd></div>
+  <div><dt>Co hledat</dt><dd>Očekávej 0.</dd></div></dl>
+</article><article class="card">
+  <header><h3>Vypíše identifikátory běžících služeb VBS.</h3><span>Slide 7</span></header>
+  <pre><code>(Get-CimInstance -ClassName Win32_DeviceGuard -Namespace root\Microsoft\Windows\DeviceGuard).SecurityServicesRunning</code></pre>
+  <dl><div><dt>Jak ověřit</dt><dd>Zkontroluj výpis nebo otevři System, zdroj WinInit, událost 13.</dd></div>
+  <div><dt>Co hledat</dt><dd>Pokud seznam obsahuje 1, Credential Guard běží. Slide uvádí ID 123, Microsoft pro tuto kontrolu uvádí WinInit 13.</dd></div></dl>
+</article></section><section id="sit"><h2>Síť a SMB</h2><article class="card">
+  <header><h3>Vytvoří klíč pro zásadu DNSClient.</h3><span>Slide 10</span></header>
+  <pre><code>New-Item -Path &quot;HKLM:\Software\Policies\Microsoft\Windows NT&quot; -Name &quot;DNSClient&quot; -ErrorAction SilentlyContinue</code></pre>
+  <dl><div><dt>Jak ověřit</dt><dd>Test-Path &#x27;HKLM:\Software\Policies\Microsoft\Windows NT\DNSClient&#x27;</dd></div>
+  <div><dt>Co hledat</dt><dd>True potvrzuje existenci klíče.</dd></div></dl>
+</article><article class="card">
+  <header><h3>Zásadou vypne LLMNR.</h3><span>Slide 10</span></header>
+  <pre><code>New-ItemProperty -Path &quot;HKLM:\Software\Policies\Microsoft\Windows NT\DNSClient&quot; -Name &quot;EnableMulticast&quot; -Value 0 -PropertyType DWORD -Force</code></pre>
+  <dl><div><dt>Jak ověřit</dt><dd>Get-ItemPropertyValue &#x27;HKLM:\Software\Policies\Microsoft\Windows NT\DNSClient&#x27; -Name EnableMulticast</dd></div>
+  <div><dt>Co hledat</dt><dd>Očekávej 0.</dd></div></dl>
+</article><article class="card">
+  <header><h3>Zakáže volitelnou součást SMBv1. Parametr -NoRestart přeskočí automatický restart.</h3><span>Slide 11</span></header>
+  <pre><code>Disable-WindowsOptionalFeature -Online -FeatureName &quot;SMB1Protocol&quot; -NoRestart</code></pre>
+  <dl><div><dt>Jak ověřit</dt><dd>Get-WindowsOptionalFeature -Online -FeatureName &quot;SMB1Protocol&quot;</dd></div>
+  <div><dt>Co hledat</dt><dd>Hledej State = Disabled. Pokud je změna čekající, ověř stav po restartu.</dd></div></dl>
+</article><article class="card">
+  <header><h3>Vyžaduje podpis SMB na straně serveru.</h3><span>Slide 12</span></header>
+  <pre><code>Set-SmbServerConfiguration -RequireSecuritySignature $true -Force</code></pre>
+  <dl><div><dt>Jak ověřit</dt><dd>(Get-SmbServerConfiguration).RequireSecuritySignature</dd></div>
+  <div><dt>Co hledat</dt><dd>Očekávej True.</dd></div></dl>
+</article><article class="card">
+  <header><h3>Vyžaduje podpis SMB na straně klienta.</h3><span>Slide 12</span></header>
+  <pre><code>Set-SmbClientConfiguration -RequireSecuritySignature $true -Force</code></pre>
+  <dl><div><dt>Jak ověřit</dt><dd>(Get-SmbClientConfiguration).RequireSecuritySignature</dd></div>
+  <div><dt>Co hledat</dt><dd>Očekávej True.</dd></div></dl>
+</article></section><section id="uac"><h2>UAC</h2><article class="card">
+  <header><h3>Vyžádá souhlas správce se zvýšením oprávnění na zabezpečené ploše.</h3><span>Slide 15</span></header>
+  <pre><code>Set-ItemProperty -Path &quot;HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System&quot; -Name &quot;ConsentPromptBehaviorAdmin&quot; -Value 2 -Force</code></pre>
+  <dl><div><dt>Jak ověřit</dt><dd>Get-ItemPropertyValue &#x27;HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System&#x27; -Name ConsentPromptBehaviorAdmin</dd></div>
+  <div><dt>Co hledat</dt><dd>Očekávej 2.</dd></div></dl>
+</article><article class="card">
+  <header><h3>Zapne schvalovací režim pro vestavěný účet Administrator.</h3><span>Slide 16</span></header>
+  <pre><code>Set-ItemProperty -Path &quot;HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System&quot; -Name &quot;FilterAdministratorToken&quot; -Value 1 -Force</code></pre>
+  <dl><div><dt>Jak ověřit</dt><dd>Get-ItemPropertyValue &#x27;HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System&#x27; -Name FilterAdministratorToken</dd></div>
+  <div><dt>Co hledat</dt><dd>Očekávej 1.</dd></div></dl>
+</article></section><section id="powershell"><h2>PowerShell</h2><article class="card">
+  <header><h3>Nastaví systémovou proměnnou pro laboratorní ukázku omezeného jazyka PowerShellu.</h3><span>Slide 19</span></header>
+  <pre><code>[Environment]::SetEnvironmentVariable(&quot;__PSLockdownPolicy&quot;, &quot;4&quot;, &quot;Machine&quot;)</code></pre>
+  <dl><div><dt>Jak ověřit</dt><dd>V nové relaci zkontroluj $ExecutionContext.SessionState.LanguageMode.</dd></div>
+  <div><dt>Co hledat</dt><dd>ConstrainedLanguage potvrzuje režim dané relace. V produkci se vynucuje zásadou řízení aplikací.</dd></div></dl>
+</article><article class="card">
+  <header><h3>Vypíše jazykový režim aktuální relace.</h3><span>Slide 20</span></header>
+  <pre><code>$ExecutionContext.SessionState.LanguageMode</code></pre>
+  <dl><div><dt>Jak ověřit</dt><dd>Přečti hodnotu přímo z výstupu.</dd></div>
+  <div><dt>Co hledat</dt><dd>ConstrainedLanguage = omezený režim. FullLanguage = plný režim.</dd></div></dl>
+</article><article class="card">
+  <header><h3>Zkouší zavolat metodu .NET pro alokaci 1 024 bajtů paměti.</h3><span>Slide 21</span></header>
+  <pre><code>[System.Runtime.InteropServices.Marshal]::AllocHGlobal(1024)</code></pre>
+  <dl><div><dt>Jak ověřit</dt><dd>V relaci s ConstrainedLanguage sleduj výsledek laboratorní zkoušky.</dd></div>
+  <div><dt>Co hledat</dt><dd>Očekávej chybu o nepovoleném volání metody.</dd></div></dl>
+</article></section><section id="defender"><h2>Defender a ASR</h2><article class="card">
+  <header><h3>Nastaví pokročilou cloudovou ochranu Defenderu.</h3><span>Slide 27</span></header>
+  <pre><code>Set-MpPreference -MAPSReporting Advanced</code></pre>
+  <dl><div><dt>Jak ověřit</dt><dd>(Get-MpPreference).MAPSReporting</dd></div>
+  <div><dt>Co hledat</dt><dd>Očekávej Advanced nebo 2.</dd></div></dl>
+</article><article class="card">
+  <header><h3>Povolí automaticky posílat vzorky označené za bezpečné k odeslání.</h3><span>Slide 27</span></header>
+  <pre><code>Set-MpPreference -SubmitSamplesConsent SendSafeSamples</code></pre>
+  <dl><div><dt>Jak ověřit</dt><dd>(Get-MpPreference).SubmitSamplesConsent</dd></div>
+  <div><dt>Co hledat</dt><dd>Očekávej SendSafeSamples nebo 1.</dd></div></dl>
+</article><article class="card">
+  <header><h3>Zpřísní cloudové blokování Defenderu.</h3><span>Slide 27</span></header>
+  <pre><code>Set-MpPreference -CloudBlockLevel HighPlus</code></pre>
+  <dl><div><dt>Jak ověřit</dt><dd>(Get-MpPreference).CloudBlockLevel</dd></div>
+  <div><dt>Co hledat</dt><dd>Očekávej HighPlus.</dd></div></dl>
+</article><article class="card">
+  <header><h3>Zapne blokování potenciálně nechtěných aplikací.</h3><span>Slide 28</span></header>
+  <pre><code>Set-MpPreference -PUAProtection Enabled</code></pre>
+  <dl><div><dt>Jak ověřit</dt><dd>(Get-MpPreference).PUAProtection</dd></div>
+  <div><dt>Co hledat</dt><dd>Očekávej Enabled nebo 1.</dd></div></dl>
+</article><article class="card">
+  <header><h3>Příkaz ze slidu míří na zapnutí ochrany nastavení Defenderu před manipulací. Dostupnost změny závisí na správě zařízení.</h3><span>Slide 29</span></header>
+  <pre><code>Set-MpPreference -DisableTamperProtection $false</code></pre>
+  <dl><div><dt>Jak ověřit</dt><dd>(Get-MpComputerStatus).IsTamperProtected</dd></div>
+  <div><dt>Co hledat</dt><dd>True potvrzuje zapnutou ochranu. Microsoft dokumentuje změnu přes PowerShell v kontextu řešení potíží.</dd></div></dl>
+</article><article class="card">
+  <header><h3>Blokuje vytváření dceřiných procesů aplikacemi Office.</h3><span>Slide 33</span></header>
+  <pre><code>Add-MpPreference -AttackSurfaceReductionRules_Ids d4f940ab-401b-4efc-aadc-ad5f3c50688a -AttackSurfaceReductionRules_Actions Enabled</code></pre>
+  <dl><div><dt>Jak ověřit</dt><dd>V Get-MpPreference porovnej pozici GUID v AttackSurfaceReductionRules_Ids s akcí na stejné pozici v AttackSurfaceReductionRules_Actions.</dd></div>
+  <div><dt>Co hledat</dt><dd>Hledej Enabled nebo 1. Událost 1121 s tímto GUID potvrzuje konkrétní blokaci.</dd></div></dl>
+</article><article class="card">
+  <header><h3>Blokuje pokusy o krádež přihlašovacích údajů z LSASS.</h3><span>Slide 34</span></header>
+  <pre><code>Add-MpPreference -AttackSurfaceReductionRules_Ids 9e6c4e1f-7d60-472f-ba1a-a39ef669e4b2 -AttackSurfaceReductionRules_Actions Enabled</code></pre>
+  <dl><div><dt>Jak ověřit</dt><dd>V Get-MpPreference porovnej GUID a akci na stejné pozici v obou polích pravidel.</dd></div>
+  <div><dt>Co hledat</dt><dd>Hledej Enabled nebo 1. Událost 1121 s tímto GUID potvrzuje konkrétní blokaci. AuditMode odpovídá 2.</dd></div></dl>
+</article></section><section id="zarizeni"><h2>USB a firewall</h2><article class="card">
+  <header><h3>Zakáže načtení ovladače USBSTOR pro USB úložiště, která ho používají.</h3><span>Slide 37</span></header>
+  <pre><code>Set-ItemProperty -Path &quot;HKLM:\SYSTEM\CurrentControlSet\Services\USBSTOR&quot; -Name &quot;Start&quot; -Value 4 -Force</code></pre>
+  <dl><div><dt>Jak ověřit</dt><dd>Get-ItemPropertyValue &#x27;HKLM:\SYSTEM\CurrentControlSet\Services\USBSTOR&#x27; -Name Start</dd></div>
+  <div><dt>Co hledat</dt><dd>Očekávej 4.</dd></div></dl>
+</article><article class="card">
+  <header><h3>Vytvoří blokovací pravidlo pro odchozí TCP provoz na vzdálený port 23.</h3><span>Slide 42</span></header>
+  <pre><code>New-NetFirewallRule -DisplayName &quot;Blokace Telnet Out&quot; -Direction Outbound -Protocol TCP -RemotePort 23 -Action Block</code></pre>
+  <dl><div><dt>Jak ověřit</dt><dd>Get-NetFirewallRule -DisplayName &#x27;Blokace Telnet Out&#x27; a stejný výběr předej přes rouru do Get-NetFirewallPortFilter.</dd></div>
+  <div><dt>Co hledat</dt><dd>Hledej Enabled = True, Direction = Outbound, Action = Block a ve filtru Protocol = TCP, RemotePort = 23.</dd></div></dl>
+</article></section><section id="audit"><h2>Audit a BitLocker</h2><article class="card">
+  <header><h3>Zapne audit úspěšných i neúspěšných přihlášení.</h3><span>Slide 43</span></header>
+  <pre><code>auditpol /set /subcategory:&quot;Logon&quot; /success:enable /failure:enable</code></pre>
+  <dl><div><dt>Jak ověřit</dt><dd>auditpol /get /subcategory:&quot;Logon&quot;</dd></div>
+  <div><dt>Co hledat</dt><dd>Hledej Success and Failure. V Security jsou události 4624 a 4625. Anglické názvy podkategorií závisí na jazyce Windows.</dd></div></dl>
+</article><article class="card">
+  <header><h3>Zapne audit vytvoření procesů.</h3><span>Slide 43</span></header>
+  <pre><code>auditpol /set /subcategory:&quot;Process Creation&quot; /success:enable</code></pre>
+  <dl><div><dt>Jak ověřit</dt><dd>auditpol /get /subcategory:&quot;Process Creation&quot;</dd></div>
+  <div><dt>Co hledat</dt><dd>Hledej Success. V Security hledej událost 4688.</dd></div></dl>
+</article><article class="card">
+  <header><h3>Přidá příkazovou řádku do auditní události vytvoření procesu.</h3><span>Slide 43</span></header>
+  <pre><code>Set-ItemProperty -Path &quot;HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\Audit&quot; -Name &quot;ProcessCreationIncludeCmdLine_Enabled&quot; -Value 1 -Type DWord -Force</code></pre>
+  <dl><div><dt>Jak ověřit</dt><dd>Get-ItemPropertyValue &#x27;HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\Audit&#x27; -Name ProcessCreationIncludeCmdLine_Enabled</dd></div>
+  <div><dt>Co hledat</dt><dd>Očekávej 1. V nové události 4688 zkontroluj údaj Process Command Line.</dd></div></dl>
+</article><article class="card">
+  <header><h3>Vypíše stav disků, metodu šifrování a ochranu klíčů.</h3><span>Slide 44</span></header>
+  <pre><code>Get-BitLockerVolume | Select-Object MountPoint, VolumeStatus, EncryptionMethod, KeyProtector</code></pre>
+  <dl><div><dt>Jak ověřit</dt><dd>Ve výpisu zkontroluj VolumeStatus a EncryptionMethod. Spusť i Get-BitLockerVolume a zkontroluj ProtectionStatus.</dd></div>
+  <div><dt>Co hledat</dt><dd>FullyEncrypted potvrzuje zašifrovaný svazek, ProtectionStatus = On potvrzuje aktivní ochranu. KeyProtector ukazuje způsob ochrany klíče.</dd></div></dl>
+</article></section><section id="kontrola"><h2>Závěrečná kontrola</h2><article class="card">
+  <header><h3>Vypíše aktuální stav Microsoft Defenderu.</h3><span>Slide 45</span></header>
+  <pre><code>Get-MpComputerStatus</code></pre>
+  <dl><div><dt>Jak ověřit</dt><dd>Ve výpisu vyhledej RealTimeProtectionEnabled a IsTamperProtected.</dd></div>
+  <div><dt>Co hledat</dt><dd>True znamená, že daná ochrana je zapnutá.</dd></div></dl>
+</article><article class="card">
+  <header><h3>Vypíše nastavení Defenderu včetně PUA, cloudu a pravidel ASR.</h3><span>Slide 45</span></header>
+  <pre><code>Get-MpPreference</code></pre>
+  <dl><div><dt>Jak ověřit</dt><dd>Ve výpisu vyhledej PUAProtection a podle potřeby další kontrolovanou položku.</dd></div>
+  <div><dt>Co hledat</dt><dd>PUAProtection = 1 znamená blokování.</dd></div></dl>
+</article><article class="card">
+  <header><h3>Vypíše stav volitelné součásti SMBv1.</h3><span>Slide 45</span></header>
+  <pre><code>Get-WindowsOptionalFeature -Online -FeatureName &quot;SMB1Protocol&quot;</code></pre>
+  <dl><div><dt>Jak ověřit</dt><dd>Přečti pole State.</dd></div>
+  <div><dt>Co hledat</dt><dd>Disabled znamená, že je součást vypnutá.</dd></div></dl>
+</article><article class="card">
+  <header><h3>Otevře Prohlížeč událostí.</h3><span>Slide 35, 45</span></header>
+  <pre><code>eventvwr.msc</code></pre>
+  <dl><div><dt>Jak ověřit</dt><dd>Otevři Defender Operational nebo Windows Logs &gt; Security a vyfiltruj ID.</dd></div>
+  <div><dt>Co hledat</dt><dd>1121 = ASR blokace, 5007 = změna nastavení Defenderu, 4624 = úspěšné přihlášení, 4625 = neúspěšné, 4688 = nový proces.</dd></div></dl>
+</article></section>
+      <footer>Zdroj: Jiří Bendík, <cite>Hardening systémů</cite>. Čísla odkazují na slidy prezentace.</footer>
+    </main>
+  </div>
+</body>
+</html>
