@@ -13,13 +13,13 @@
     <div class="shell">
       <p class="subject">Hardening Windows</p>
       <h1>Tahák k příkazům</h1>
-      <p>30 příkazů z prezentace. U každého najdeš účel, postup kontroly a očekávaný výsledek.</p>
+      <p>30 příkazů z prezentace a doplnění z praktického cvičení. U každého najdeš účel, postup kontroly a očekávaný výsledek.</p><p><a href="#papirek">Tahák k tisku 10 × 10 cm</a></p>
     </div>
   </header>
   <div class="shell layout">
     <nav aria-label="Témata">
       <strong>Témata</strong>
-      <ul><li><a href="#lsass">Přihlašovací údaje</a></li><li><a href="#sit">Síť a SMB</a></li><li><a href="#uac">UAC</a></li><li><a href="#powershell">PowerShell</a></li><li><a href="#defender">Defender a ASR</a></li><li><a href="#zarizeni">USB a firewall</a></li><li><a href="#audit">Audit a BitLocker</a></li><li><a href="#kontrola">Závěrečná kontrola</a></li></ul>
+      <ul><li><a href="#lsass">Přihlašovací údaje</a></li><li><a href="#sit">Síť a SMB</a></li><li><a href="#uac">UAC</a></li><li><a href="#powershell">PowerShell</a></li><li><a href="#defender">Defender a ASR</a></li><li><a href="#zarizeni">USB a firewall</a></li><li><a href="#audit">Audit a BitLocker</a></li><li><a href="#kontrola">Závěrečná kontrola</a></li><li><a href="#cviceni">Praktické cvičení</a></li></ul>
       <a class="top" href="#zacatek">Na začátek</a>
     </nav>
     <main id="obsah">
@@ -132,7 +132,7 @@
 </article><article class="card">
   <header><h3>Vytvoří blokovací pravidlo pro odchozí TCP provoz na vzdálený port 23.</h3><span>Slide 42</span></header>
   <pre><code>New-NetFirewallRule -DisplayName &quot;Blokace Telnet Out&quot; -Direction Outbound -Protocol TCP -RemotePort 23 -Action Block</code></pre>
-  <dl><div><dt>Jak ověřit</dt><dd>Get-NetFirewallRule -DisplayName &#x27;Blokace Telnet Out&#x27; a stejný výběr předej přes rouru do Get-NetFirewallPortFilter.</dd></div>
+  <dl><div><dt>Jak ověřit</dt><dd><code>Get-NetFirewallRule -DisplayName 'Blokace Telnet Out'</code><br><code>Get-NetFirewallRule -DisplayName 'Blokace Telnet Out' | Get-NetFirewallPortFilter</code></dd></div>
   <div><dt>Co hledat</dt><dd>Hledej Enabled = True, Direction = Outbound, Action = Block a ve filtru Protocol = TCP, RemotePort = 23.</dd></div></dl>
 </article></section><section id="audit"><h2>Audit a BitLocker</h2><article class="card">
   <header><h3>Zapne audit úspěšných i neúspěšných přihlášení.</h3><span>Slide 43</span></header>
@@ -152,7 +152,7 @@
 </article><article class="card">
   <header><h3>Vypíše stav disků, metodu šifrování a ochranu klíčů.</h3><span>Slide 44</span></header>
   <pre><code>Get-BitLockerVolume | Select-Object MountPoint, VolumeStatus, EncryptionMethod, KeyProtector</code></pre>
-  <dl><div><dt>Jak ověřit</dt><dd>Ve výpisu zkontroluj VolumeStatus a EncryptionMethod. Spusť i Get-BitLockerVolume a zkontroluj ProtectionStatus.</dd></div>
+  <dl><div><dt>Jak ověřit</dt><dd><code>Get-BitLockerVolume | Select-Object MountPoint, VolumeStatus, ProtectionStatus, EncryptionMethod, KeyProtector</code></dd></div>
   <div><dt>Co hledat</dt><dd>FullyEncrypted potvrzuje zašifrovaný svazek, ProtectionStatus = On potvrzuje aktivní ochranu. KeyProtector ukazuje způsob ochrany klíče.</dd></div></dl>
 </article></section><section id="kontrola"><h2>Závěrečná kontrola</h2><article class="card">
   <header><h3>Vypíše aktuální stav Microsoft Defenderu.</h3><span>Slide 45</span></header>
@@ -175,8 +175,122 @@
   <dl><div><dt>Jak ověřit</dt><dd>Otevři Defender Operational nebo Windows Logs &gt; Security a vyfiltruj ID.</dd></div>
   <div><dt>Co hledat</dt><dd>1121 = ASR blokace, 5007 = změna nastavení Defenderu, 4624 = úspěšné přihlášení, 4625 = neúspěšné, 4688 = nový proces.</dd></div></dl>
 </article></section>
+      <section id="cviceni"><h2>Doplnění z praktického cvičení</h2><article class="card"><header><h3>PowerShell 2.0</h3></header><p>Zak&#225;že star&#253; PowerShell 2.0, pokud je souč&#225;st př&#237;tomn&#225;.</p><pre><code>Disable-WindowsOptionalFeature -Online -FeatureName MicrosoftWindowsPowerShellV2Root -NoRestart</code></pre><dl><div><dt>Jak ověřit</dt><dd><code>Get-WindowsOptionalFeature -Online -FeatureName MicrosoftWindowsPowerShellV2Root</code></dd></div><div><dt>Co hledat</dt><dd>Oček&#225;vej State = Disabled. Na novějš&#237;ch sestaven&#237;ch může souč&#225;st už chybět.</dd></div></dl></article>
+<article class="card"><header><h3>Omezen&#253; jazyk v aktu&#225;ln&#237; relaci</h3></header><p>Přepne aktu&#225;ln&#237; relaci do omezen&#233;ho jazyka pro laboratorn&#237; zkoušku.</p><pre><code>$ExecutionContext.SessionState.LanguageMode = &quot;ConstrainedLanguage&quot;</code></pre><dl><div><dt>Jak ověřit</dt><dd><code>$ExecutionContext.SessionState.LanguageMode</code></dd></div><div><dt>Co hledat</dt><dd>Oček&#225;vej ConstrainedLanguage. Trval&#233; vynucen&#237; řeš&#237; z&#225;sada ř&#237;zen&#237; aplikac&#237;.</dd></div></dl></article>
+<article class="card"><header><h3>Restart a ověřen&#237; ochrany LSASS</h3></header><p>Restartuje syst&#233;m, aby se nastaven&#225; ochrana LSASS mohla projevit při startu.</p><pre><code>Restart-Computer</code></pre><dl><div><dt>Jak ověřit</dt><dd><code>Get-WinEvent -FilterHashtable @{LogName=&#39;System&#39;;ProviderName=&#39;Microsoft-Windows-Wininit&#39;;Id=12} -MaxEvents 5</code></dd></div><div><dt>Co hledat</dt><dd>V ud&#225;losti z posledn&#237;ho startu hledej, že LSASS běž&#237; jako chr&#225;něn&#253; proces.</dd></div></dl></article>
+<article class="card"><header><h3>Vypnut&#237; SMBv1 na straně serveru</h3></header><p>Vypne SMBv1 na straně SMB serveru.</p><pre><code>Set-SmbServerConfiguration -EnableSMB1Protocol $false -Force</code></pre><dl><div><dt>Jak ověřit</dt><dd><code>Get-SmbServerConfiguration | Select-Object EnableSMB1Protocol,RequireSecuritySignature</code></dd></div><div><dt>Co hledat</dt><dd>Oček&#225;vej EnableSMB1Protocol = False. RequireSecuritySignature ukazuje požadavek na podpis.</dd></div></dl></article>
+<article class="card"><header><h3>Vypnut&#237; NetBIOS přes TCP/IP</h3></header><p>Vypne NetBIOS přes TCP/IP na adapt&#233;rech s povolen&#253;m IP.</p><pre><code>Get-CimInstance Win32_NetworkAdapterConfiguration -Filter &quot;IPEnabled=True&quot; | Invoke-CimMethod -MethodName SetTcpipNetbios -Arguments @{TcpipNetbiosOptions=2}</code></pre><dl><div><dt>Jak ověřit</dt><dd><code>Get-CimInstance Win32_NetworkAdapterConfiguration -Filter &quot;IPEnabled=True&quot; | Select-Object Description,TcpipNetbiosOptions</code></dd></div><div><dt>Co hledat</dt><dd>U c&#237;lov&#253;ch adapt&#233;rů oček&#225;vej TcpipNetbiosOptions = 2.</dd></div></dl></article>
+<article class="card"><header><h3>UAC a zabezpečen&#225; plocha</h3></header><p>Zapne UAC, souhlas spr&#225;vce a zabezpečenou plochu.</p><pre><code>$u = &#39;HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System&#39;
+Set-ItemProperty $u EnableLUA 1
+Set-ItemProperty $u EnableLUA 1
+Set-ItemProperty $u ConsentPromptBehaviorAdmin 2
+Set-ItemProperty $u PromptOnSecureDesktop 1
+Set-ItemProperty $u PromptOnSecureDesktop 1</code></pre><dl><div><dt>Jak ověřit</dt><dd><code>Get-ItemProperty $u | Select-Object EnableLUA,ConsentPromptBehaviorAdmin,PromptOnSecureDesktop</code></dd></div><div><dt>Co hledat</dt><dd>Oček&#225;vej 1 / 2 / 1 v pořad&#237; vypsan&#253;ch vlastnost&#237;.</dd></div></dl></article>
+<article class="card"><header><h3>ASR proti zneužit&#237; zraniteln&#253;ch ovladačů</h3></header><p>Zapne blokov&#225;n&#237; zneužit&#237; zraniteln&#253;ch podepsan&#253;ch ovladačů.</p><pre><code>Add-MpPreference -AttackSurfaceReductionRules_Ids 56a863a9-875e-4185-98a7-b882c64b5ce5 -AttackSurfaceReductionRules_Actions Enabled</code></pre><dl><div><dt>Jak ověřit</dt><dd><code>V Get-MpPreference najdi GUID v AttackSurfaceReductionRules_Ids a akci na stejn&#233; pozici v AttackSurfaceReductionRules_Actions.</code></dd></div><div><dt>Co hledat</dt><dd>Oček&#225;vej akci 1. Ud&#225;lost Defender Operational 1121 s t&#237;mto GUID potvrzuje konkr&#233;tn&#237; blokaci.</dd></div></dl></article><p><a href="https://learn.microsoft.com/en-us/windows/whats-new/removed-features">Microsoft Learn: odebrání PowerShellu 2.0</a></p></section>
       <footer>Zdroj: Jiří Bendík, <cite>Hardening systémů</cite>. Čísla odkazují na slidy prezentace.</footer>
     </main>
   </div>
+  <section class="print-card" id="papirek" aria-labelledby="papirek-title">
+    <h2 id="papirek-title">Hardening Windows — praktický tahák</h2>
+    <p class="card-help">Pro tisk stiskni Ctrl + P, zvol měřítko 100 % a vypni záhlaví a zápatí. Vytiskne se jen rámeček 10 × 10 cm.</p>
+    <div class="paper-grid">
+      <div>
+        <h3>Defender</h3>
+        <pre>(Get-MpComputerStatus).RealTimeProtectionEnabled
+(Get-MpPreference).PUAProtection</pre>
+        <p><b>True</b> = běží ochrana. <b>1</b> = blokování PUA.</p>
+        <h3>SMBv1</h3>
+        <pre>Get-WindowsOptionalFeature -Online -FeatureName SMB1Protocol</pre>
+        <p><b>State = Disabled</b>.</p>
+        <h3>PowerShell CLM</h3>
+        <pre>$ExecutionContext.SessionState.LanguageMode</pre>
+        <p><b>ConstrainedLanguage</b> = omezená relace.</p>
+        <p>CLM v labu nastav jako správce a ověř v nové relaci:</p>
+        <pre>[Environment]::SetEnvironmentVariable("__PSLockdownPolicy","4","Machine")</pre>
+        <h3>Blokování USB úložišť</h3>
+        <pre>$usb='HKLM:\SYSTEM\CurrentControlSet\Services\USBSTOR'
+Set-ItemProperty $usb Start 4
+(Get-ItemProperty $usb).Start</pre>
+        <p><b>4</b> = ovladač USBSTOR zakázán.</p>
+        <h3>LSASS a Credential Guard</h3>
+        <p><b>System / WinInit:</b> 12 = LSASS PPL, 13 = Credential Guard.</p>
+      </div>
+      <div>
+        <h3>UAC — nastavení a kontrola</h3>
+        <pre>$u = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'
+Set-ItemProperty $u EnableLUA 1
+Set-ItemProperty $u ConsentPromptBehaviorAdmin 2
+Set-ItemProperty $u PromptOnSecureDesktop 1
+Set-ItemProperty $u FilterAdministratorToken 1
+Get-ItemProperty $u</pre>
+        <p><b>2</b> = výzva na zabezpečené ploše. <b>1</b> = schvalování pro vestavěný účet Administrator.</p>
+        <p>Kontrola UAC: EnableLUA / ConsentPromptBehaviorAdmin / PromptOnSecureDesktop = <b>1 / 2 / 1</b>.</p><h3>PowerShell 2.0 a NetBIOS</h3><p>Součást <b>MicrosoftWindowsPowerShellV2Root</b> → Disabled. <b>TcpipNetbiosOptions = 2</b> → vypnuto.</p><h3>Prohlížeč událostí</h3>
+        <pre>eventvwr.msc</pre>
+        <p><b>Defender / Operational</b><br>1121 blokace ASR, 5007 změna konfigurace.</p>
+        <p><b>Windows / Security</b><br>4624 úspěšné přihlášení, 4625 neúspěšné, 4688 vytvoření procesu.</p>
+      </div>
+    </div>
+  </section>
+  <script>
+    async function copyCommand(code) {
+      const command = code.textContent;
+      if (navigator.clipboard?.writeText) {
+        try {
+          await navigator.clipboard.writeText(command);
+          return true;
+        } catch {
+          // Some browsers restrict Clipboard API access for local files.
+        }
+      }
+
+      const field = document.createElement("textarea");
+      field.value = command;
+      field.readOnly = true;
+      field.className = "clipboard-field";
+      const focused = document.activeElement;
+      document.body.append(field);
+      try {
+        field.select();
+        if (document.execCommand("copy")) return true;
+      } catch {
+        // Leave the command selected for keyboard copying.
+      } finally {
+        field.remove();
+        focused?.focus();
+      }
+
+      const selection = window.getSelection();
+      if (selection) {
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+      return false;
+    }
+
+    for (const code of document.querySelectorAll(".card pre > code")) {
+      const commandBlock = code.parentElement;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "copy-command";
+      button.textContent = "Kopírovat";
+      button.setAttribute("aria-label", "Kopírovat příkaz");
+      button.setAttribute("aria-live", "polite");
+      commandBlock.before(button);
+
+      let reset;
+      button.addEventListener("click", async () => {
+        clearTimeout(reset);
+        const copied = await copyCommand(code);
+        button.textContent = copied ? "Zkopírováno" : "Stiskni Ctrl+C";
+        button.setAttribute("aria-label", button.textContent);
+        reset = setTimeout(() => {
+          button.textContent = "Kopírovat";
+          button.setAttribute("aria-label", "Kopírovat příkaz");
+        }, 2200);
+      });
+    }
+  </script>
 </body>
 </html>
